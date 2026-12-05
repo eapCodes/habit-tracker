@@ -31,9 +31,38 @@ function renderHabits() {
         box.type = "checkbox";
         box.id = "habit-" + h.id;
         box.checked = h.done;
-        box.addEventListener("change", function () {
+        box.addEventListener("change", async function () {
+            // Remember the old value so we can undo it if the save fails
+            const oldDone = h.done;
             h.done = box.checked;
             render();
+
+            // Turn true/false into 1/0, because the server wants a number
+            let completed = 0;
+            if (h.done) {
+                completed = 1;
+            }
+
+            // WRITE path: save this check-in in MySQL
+            try {
+                const res = await fetch("api/checkins.php", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ habit_id: h.id, date: todayString(), completed: completed }),
+                });
+                if (!res.ok) {
+                    throw new Error("Server rejected the check-in");
+                }
+            } catch (err) {
+                // The save failed: put the old value back and redraw the page
+                h.done = oldDone;
+                render();
+
+                // render() made a new checkbox, so find it and show the error on it
+                const newBox = document.getElementById("habit-" + h.id);
+                newBox.setCustomValidity("Could not save the check-in. Is Apache running?");
+                newBox.reportValidity();
+            }
         });
 
         const label = document.createElement("label");
@@ -62,6 +91,24 @@ function render() {
 
 // ---------- Server (PHP + MySQL) ----------
 
+// Today's date as "YYYY-MM-DD", using the user's LOCAL date (not UTC)
+function todayString() {
+    const now = new Date();
+    const year = now.getFullYear();
+    let month = now.getMonth() + 1; // getMonth() counts from 0, so January is 0
+    let day = now.getDate();
+
+    // Add a leading zero so 4 becomes "04"
+    if (month < 10) {
+        month = "0" + month;
+    }
+    if (day < 10) {
+        day = "0" + day;
+    }
+
+    return year + "-" + month + "-" + day;
+}
+
 // READ path: load habits from MySQL
 async function loadHabits() {
     try {
@@ -73,6 +120,24 @@ async function loadHabits() {
     } catch (err) {
         console.error("Could not load habits:", err);
     }
+
+    // READ path: load today's check-ins and tick those habits
+    try {
+        const res = await fetch("api/checkins.php?date=" + todayString());
+        if (!res.ok) {
+            throw new Error("Server rejected the check-in request");
+        }
+        // doneIds is a list of habit ids, like [1, 3]
+        const doneIds = await res.json();
+        for (const h of habits) {
+            if (doneIds.includes(h.id)) {
+                h.done = true;
+            }
+        }
+    } catch (err) {
+        console.error("Could not load check-ins:", err);
+    }
+
     render();
 }
 
