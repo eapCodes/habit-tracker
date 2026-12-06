@@ -72,7 +72,44 @@ function renderHabits() {
         const badge = document.createElement("span");
         badge.textContent = "weight ×" + h.weight;
 
-        li.append(box, label, badge);
+        // Delete button: "×" on screen, and a full name for screen readers
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "delete-btn";
+        deleteBtn.textContent = "×";
+        deleteBtn.setAttribute("aria-label", "Delete " + h.name);
+        deleteBtn.addEventListener("click", async function () {
+            // Ask first. If the user clicks Cancel, stop here and change nothing.
+            const sure = confirm('Delete "' + h.name + '"? Its history is kept.');
+            if (!sure) {
+                return;
+            }
+
+            // WRITE path: archive the habit in MySQL (sets is_active = 0)
+            try {
+                const res = await fetch("api/archive.php", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id: h.id }),
+                });
+                if (!res.ok) {
+                    throw new Error("Server rejected the archive");
+                }
+            } catch (err) {
+                // The archive failed: keep the habit and show the error on its checkbox
+                box.setCustomValidity("Could not delete the habit. Is Apache running?");
+                box.reportValidity();
+                return;
+            }
+
+            // The archive worked: keep every habit except this one, then redraw
+            habits = habits.filter(function (item) {
+                return item.id !== h.id;
+            });
+            render();
+        });
+
+        li.append(box, label, badge, deleteBtn);
         habitList.appendChild(li);
     }
 }

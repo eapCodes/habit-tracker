@@ -84,6 +84,29 @@ h2 {
     border-radius: 999px;
 }
 
+#habit-list .delete-btn {
+    font: inherit;
+    font-size: 1.1rem;
+    line-height: 1;
+    background: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 4px 8px;
+    color: #6f6659;
+    cursor: pointer;
+}
+
+#habit-list .delete-btn:hover,
+#habit-list .delete-btn:focus-visible {
+    color: #a9532f;
+    background: #f1ebdd;
+}
+
+#habit-list .delete-btn:focus-visible {
+    outline: 2px solid #c96a46;
+    outline-offset: 2px;
+}
+
 /* form */
 #add-form {
     margin-top: 20px;
