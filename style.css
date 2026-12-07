@@ -239,6 +239,13 @@ h2 {
     background: #3f6656;
 }
 
+/* a day with no data: an empty dashed outline, not a 0 bar */
+.bar-col.is-empty .bar {
+    min-height: 8px;
+    background: none;
+    border: 1px dashed #b8ad9c;
+}
+
 .bar-label {
     font-size: 0.8rem;
     color: #6f6659;
